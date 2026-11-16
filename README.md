@@ -39,8 +39,10 @@ flutter test        # the session tests are skipped if stockfish is not installe
 
 At 1320 Elo and above the bot uses Stockfish's own `UCI_Elo` strength limit. Below that, which
 Stockfish does not support, the bot looks at its ten best moves and picks one at random, favouring
-weaker moves more as the target rating drops (`lib/coach/bot.dart`). Those lower levels are not
-calibrated against human ratings, so treat the number as the app's own scale.
+weaker moves more as the target rating drops (`lib/coach/bot.dart`). The randomness was set so the
+two methods meet at 1320 (`dart run tool/calibrate.dart` measures it), but the levels below that
+are extrapolated, and none of it is calibrated against human ratings. Treat the number as the
+app's own scale.
 
 ## Licence note
 

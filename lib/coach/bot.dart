@@ -8,7 +8,7 @@ const minBotElo = 400;
 /// weakest level. Higher means more random, weaker play.
 double temperatureFor(int elo, int engineMinElo) {
   final t = ((engineMinElo - elo) / (engineMinElo - minBotElo)).clamp(0.0, 1.0);
-  return 35 + t * 265;
+  return 110 + t * 190;
 }
 
 /// Picks one of [lines] with probability falling off with how much worse it
