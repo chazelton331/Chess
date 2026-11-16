@@ -1,0 +1,141 @@
+// End-to-end tests of the coaching logic against a real Stockfish process.
+// Skipped when no stockfish executable is installed.
+import 'dart:io';
+import 'dart:math';
+
+import 'package:chess_coach/coach/chess_utils.dart';
+import 'package:chess_coach/coach/game_session.dart';
+import 'package:chess_coach/coach/judgment.dart';
+import 'package:chess_coach/data/models.dart';
+import 'package:chess_coach/data/store.dart';
+import 'package:chess_coach/engine/process_transport.dart';
+import 'package:chess_coach/engine/uci_engine.dart';
+import 'package:dartchess/dartchess.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> until(GameSession s, bool Function() done) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 20));
+  while (!done()) {
+    if (s.error != null) fail('session error: ${s.error}');
+    if (DateTime.now().isAfter(deadline)) fail('timed out in phase ${s.phase}');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+Future<void> play(GameSession s, String uci) async {
+  await until(s, () => s.phase == SessionPhase.userTurn);
+  await s.userMove(moveFromUci(s.position, uci)!);
+}
+
+void main() {
+  UciEngine? engine;
+  late Directory dir;
+  late AppStore store;
+
+  setUpAll(() async {
+    try {
+      engine = UciEngine(await ProcessTransport.start());
+      await engine!.init();
+    } on StateError {
+      engine = null;
+    }
+  });
+  tearDownAll(() async => engine?.dispose());
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('chess_coach_test');
+    store = await AppStore.open(dir);
+    await store.updateSettings(const Settings(side: SideChoice.white));
+  });
+  tearDown(() async {
+    await store.flush();
+    await dir.delete(recursive: true);
+  });
+
+  test('warns before hanging a bishop, and lets the player take it back', () async {
+    final e = engine;
+    if (e == null) return markTestSkipped('stockfish not installed');
+    final s = GameSession.start(e, store, rng: Random(1));
+    expect(s.userSide, Side.white);
+    await play(s, 'e2e4');
+    await until(s, () => s.phase == SessionPhase.userTurn);
+    expect(s.moves.first.judgment, Judgment.good);
+    expect(s.moves.length, 2);
+
+    // Ba6?? gives a bishop away for nothing whatever Black just played.
+    final before = s.moves.length;
+    final blunder = moveFromUci(s.position, 'f1a6');
+    if (blunder == null) return markTestSkipped('the bot blocked the diagonal');
+    await s.userMove(blunder);
+    expect(s.phase, SessionPhase.warning);
+    expect(s.warning!.judgment, Judgment.blunder);
+    expect(s.warning!.reply, isNotNull);
+    expect(s.moves.length, before, reason: 'the move is not played until confirmed');
+
+    s.reconsider(showBetter: true);
+    expect(s.phase, SessionPhase.userTurn);
+    expect(s.hint, isNotNull);
+    expect(s.hints, 1);
+
+    // Insist this time.
+    await s.userMove(blunder);
+    await s.playAnyway();
+    await until(s, () => s.phase == SessionPhase.userTurn || s.phase == SessionPhase.over);
+    final played = s.moves[before];
+    expect(played.warned, isTrue);
+    expect(played.judgment, Judgment.blunder);
+
+    s.takeBack();
+    expect(s.moves.length, before);
+    expect(s.takebacks, 1);
+
+    await s.resign();
+    expect(s.finished!.result, GameResult.loss);
+    expect(store.games.single.ending, 'resignation');
+    expect(store.rating, lessThan(defaultRating));
+    expect(store.current, isNull);
+    s.dispose();
+  });
+
+  test('a saved game resumes where it stopped', () async {
+    final e = engine;
+    if (e == null) return markTestSkipped('stockfish not installed');
+    final s = GameSession.start(e, store, rng: Random(2));
+    await play(s, 'd2d4');
+    await until(s, () => s.phase == SessionPhase.userTurn);
+    final fen = s.position.fen;
+    s.dispose();
+    await store.flush();
+
+    final reopened = await AppStore.open(dir);
+    final r = GameSession.resume(e, reopened, reopened.current!);
+    expect(r.position.fen, fen);
+    expect(r.phase, SessionPhase.userTurn);
+    r.dispose();
+  });
+
+  test('a full game against the weakest bot reaches a result and is rated', () async {
+    final e = engine;
+    if (e == null) return markTestSkipped('stockfish not installed');
+    await store.setRating(300);
+    await store.updateSettings(const Settings(side: SideChoice.black, warnLevel: WarnLevel.off));
+    final s = GameSession.start(e, store, rng: Random(3));
+    expect(s.botElo, 400);
+    // The "player" here is full-strength Stockfish, so it should win.
+    while (true) {
+      await until(s, () => s.phase == SessionPhase.userTurn || s.phase == SessionPhase.over);
+      if (s.phase == SessionPhase.over) break;
+      await s.showHint();
+      await s.userMove(moveFromUci(s.position, s.hint!)!);
+    }
+    await until(s, () => s.finished != null);
+    final g = s.finished!;
+    expect(g.result, GameResult.win);
+    expect(g.ending, 'checkmate');
+    expect(g.accuracy, greaterThan(90));
+    expect(store.rating, greaterThan(300));
+    expect(replay(g.moves.map((m) => m.uci)).length, g.moves.length + 1);
+    expect(g.pgn, contains('0-1'));
+    s.dispose();
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}
