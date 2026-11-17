@@ -7,6 +7,7 @@ import '../coach/bot.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../engine/uci_engine.dart';
+import 'glossary_screen.dart';
 
 const _challenges = {-100: 'Easier', 0: 'Even', 100: 'Hard', 200: 'Harder'};
 
@@ -179,6 +180,13 @@ class SettingsScreen extends StatelessWidget {
               subtitle: const Text('For lichess, chess.com or other chess software'),
               enabled: store.games.isNotEmpty,
               onTap: () => _export(context, pgn: true),
+            ),
+            header('Help'),
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Glossary'),
+              subtitle: const Text('What blunder, mistake, accuracy and the rest mean'),
+              onTap: () => GlossaryScreen.open(context),
             ),
             header('About'),
             ListTile(

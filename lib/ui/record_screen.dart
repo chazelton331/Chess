@@ -6,6 +6,7 @@ import '../coach/insights.dart';
 import '../coach/judgment.dart';
 import '../data/models.dart';
 import '../data/store.dart';
+import 'glossary_screen.dart';
 import 'review_screen.dart';
 
 class RecordScreen extends StatelessWidget {
@@ -86,7 +87,14 @@ class RecordScreen extends StatelessWidget {
                 _Stat(label: 'Blunders/game', value: blunders.toStringAsFixed(1)),
               ],
             ),
-            const SizedBox(height: 24),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => GlossaryScreen.open(context),
+                icon: const Icon(Icons.menu_book_outlined, size: 18),
+                label: const Text('What do these mean?'),
+              ),
+            ),
             Text('What to work on', style: t.titleMedium),
             const SizedBox(height: 8),
             for (final tip in insights(games))

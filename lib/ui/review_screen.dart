@@ -6,6 +6,7 @@ import '../coach/chess_utils.dart';
 import '../coach/judgment.dart';
 import '../data/models.dart';
 import 'board_view.dart';
+import 'glossary_screen.dart';
 import 'play_screen.dart' show judgmentColor, judgmentMark;
 
 /// Steps through a finished game, showing what the coach thought of each move.
@@ -71,6 +72,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
       appBar: AppBar(
         title: Text('${g.result.verb} by ${g.ending}'),
         actions: [
+          IconButton(
+            tooltip: 'Glossary',
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: () => GlossaryScreen.open(context),
+          ),
           IconButton(
             tooltip: 'Copy PGN',
             icon: const Icon(Icons.copy),
