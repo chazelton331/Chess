@@ -24,6 +24,10 @@ class Record {
   }
 }
 
+/// Number of games won in a row up to the most recent one.
+int winStreak(List<GameRecord> games) =>
+    games.reversed.takeWhile((g) => g.result == GameResult.win).length;
+
 double? _averageAccuracy(Iterable<GameRecord> games) {
   final values = [for (final g in games) ?g.accuracy];
   return values.isEmpty ? null : values.reduce((a, b) => a + b) / values.length;

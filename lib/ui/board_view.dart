@@ -27,6 +27,7 @@ class BoardView extends StatefulWidget {
     this.player,
     this.onMove,
     this.shapes = const {},
+    this.annotations = const {},
   });
 
   final Position position;
@@ -35,6 +36,7 @@ class BoardView extends StatefulWidget {
   final Side? player;
   final void Function(Move move)? onMove;
   final Set<Shape> shapes;
+  final Map<Square, Annotation> annotations;
 
   @override
   State<BoardView> createState() => _BoardViewState();
@@ -92,10 +94,14 @@ class _BoardViewState extends State<BoardView> {
         controller: _controller,
         orientation: widget.orientation,
         settings: const ChessboardSettings(
+          colorScheme: ChessboardColorScheme.green,
+          borderRadius: BorderRadius.all(Radius.circular(10)),
+          boxShadow: [BoxShadow(color: Color(0x55000000), blurRadius: 16, offset: Offset(0, 6))],
           enablePremoves: false,
           drawShape: DrawShapeOptions(enable: false),
         ),
         shapes: widget.shapes,
+        annotations: widget.annotations,
         onMove: _onMove,
       ),
     );

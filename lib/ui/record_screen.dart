@@ -49,18 +49,27 @@ class RecordScreen extends StatelessWidget {
                 _Stat(label: 'Lost', value: '${all.losses}'),
               ],
             ),
+            const SizedBox(height: 12),
+            _ResultBar(record: all),
             const SizedBox(height: 16),
             Text('Rating after each game', style: t.titleSmall),
             const SizedBox(height: 8),
             SizedBox(
               height: 120,
-              child: CustomPaint(
-                painter: _RatingChart(
-                  [games.first.ratingBefore, for (final g in games) g.ratingAfter],
-                  line: Theme.of(context).colorScheme.primary,
-                  label: t.labelSmall!.copyWith(color: Theme.of(context).colorScheme.outline),
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(games.length),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 1100),
+                curve: Curves.easeOutCubic,
+                builder: (context, progress, _) => CustomPaint(
+                  painter: _RatingChart(
+                    [games.first.ratingBefore, for (final g in games) g.ratingAfter],
+                    progress: progress,
+                    line: Theme.of(context).colorScheme.primary,
+                    label: t.labelSmall!.copyWith(color: Theme.of(context).colorScheme.outline),
+                  ),
+                  size: Size.infinite,
                 ),
-                size: Size.infinite,
               ),
             ),
             const SizedBox(height: 16),
@@ -100,6 +109,40 @@ class RecordScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Wins, draws and losses as proportional coloured segments.
+class _ResultBar extends StatelessWidget {
+  const _ResultBar({required this.record});
+
+  final Record record;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final parts = [
+      (record.wins, const Color(0xFF2E9E57)),
+      (record.draws, scheme.outlineVariant),
+      (record.losses, scheme.error),
+    ];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        height: 12,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (n, color) in parts)
+              if (n > 0)
+                Expanded(
+                  flex: n,
+                  child: ColoredBox(color: color),
+                ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -191,9 +234,12 @@ class _GameTile extends StatelessWidget {
 }
 
 class _RatingChart extends CustomPainter {
-  _RatingChart(this.values, {required this.line, required this.label});
+  _RatingChart(this.values, {required this.progress, required this.line, required this.label});
 
   final List<double> values;
+
+  /// How much of the line is drawn, 0 to 1.
+  final double progress;
   final Color line;
   final TextStyle label;
 
@@ -222,17 +268,42 @@ class _RatingChart extends CustomPainter {
     for (var i = 1; i < values.length; i++) {
       path.lineTo(x(i), y(values[i]));
     }
+    final metric = path.computeMetrics().firstOrNull;
+    if (metric == null) return;
+    final drawn = metric.extractPath(0, metric.length * progress);
+    final end = metric.getTangentForOffset(metric.length * progress)?.position;
+    // Fill under the line, fading out toward the bottom.
+    if (end != null) {
+      final area = Path.from(drawn)
+        ..lineTo(end.dx, size.height)
+        ..lineTo(x(0), size.height)
+        ..close();
+      canvas.drawPath(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [line.withValues(alpha: 0.35), line.withValues(alpha: 0)],
+          ).createShader(Offset.zero & size),
+      );
+    }
     canvas.drawPath(
-      path,
+      drawn,
       Paint()
         ..color = line
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawCircle(Offset(x(values.length - 1), y(values.last)), 4, Paint()..color = line);
+    if (end != null) {
+      canvas.drawCircle(end, 9, Paint()..color = line.withValues(alpha: 0.25));
+      canvas.drawCircle(end, 4.5, Paint()..color = line);
+    }
   }
 
   @override
-  bool shouldRepaint(_RatingChart old) => old.values != values || old.line != line;
+  bool shouldRepaint(_RatingChart old) =>
+      old.values != values || old.line != line || old.progress != progress;
 }

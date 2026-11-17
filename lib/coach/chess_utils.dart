@@ -47,3 +47,16 @@ bool isPromotion(Position pos, NormalMove move) =>
     move.promotion == null &&
     pos.board.roleAt(move.from) == Role.pawn &&
     (move.to.rank == Rank.first || move.to.rank == Rank.eighth);
+
+const _values = {Role.pawn: 1, Role.knight: 3, Role.bishop: 3, Role.rook: 5, Role.queen: 9};
+
+/// Material [side] is ahead by, in pawns. Negative when behind.
+int materialLead(Position pos, Side side) {
+  var lead = 0;
+  for (final e in _values.entries) {
+    lead +=
+        e.value *
+        (pos.board.piecesOf(side, e.key).size - pos.board.piecesOf(side.opposite, e.key).size);
+  }
+  return lead;
+}

@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'data/store.dart';
 import 'engine/engine_factory.dart';
 import 'engine/uci_engine.dart';
+import 'ui/effects.dart';
 import 'ui/play_screen.dart';
 import 'ui/record_screen.dart';
 import 'ui/settings_screen.dart';
@@ -19,7 +20,7 @@ class ChessCoachApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     ThemeData theme(Brightness b) => ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4E7A4A), brightness: b),
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E9E57), brightness: b),
     );
     return MaterialApp(
       title: 'Chess Coach',
@@ -119,14 +120,16 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: IndexedStack(
-          index: _tab,
-          children: [
-            PlayScreen(store: widget.store, engine: widget.engine),
-            RecordScreen(store: widget.store),
-            SettingsScreen(store: widget.store, engine: widget.engine),
-          ],
+      body: Backdrop(
+        child: SafeArea(
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              PlayScreen(store: widget.store, engine: widget.engine),
+              RecordScreen(store: widget.store),
+              SettingsScreen(store: widget.store, engine: widget.engine),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: NavigationBar(
