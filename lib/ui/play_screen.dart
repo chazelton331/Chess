@@ -457,6 +457,25 @@ class _Game extends StatelessWidget {
               ),
             ),
             _MoveList(moves: s.moves),
+            if (s.hintLine.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(
+                  children: [
+                    Icon(Icons.lightbulb, size: 18, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        s.hintLine.length == 1
+                            ? 'Try ${s.hintLine.first}'
+                            : 'Try ${s.hintLine.first}, expecting '
+                                  '${s.hintLine.skip(1).join(' then ')}',
+                        style: t.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
               switchInCurve: Curves.easeOutBack,

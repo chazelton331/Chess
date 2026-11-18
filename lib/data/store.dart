@@ -168,6 +168,10 @@ class AppStore extends ChangeNotifier {
     required String ending,
   }) async {
     final now = DateTime.now();
+    // Wins or losses in a row, counting this game. Draws do not make a streak.
+    final streak = result == GameResult.draw
+        ? 1
+        : 1 + games.reversed.takeWhile((g) => g.result == result).length;
     final record = GameRecord(
       id: now.microsecondsSinceEpoch.toRadixString(36),
       date: now,
@@ -176,7 +180,7 @@ class AppStore extends ChangeNotifier {
       ending: ending,
       botElo: game.botElo,
       ratingBefore: rating,
-      ratingAfter: updatedRating(rating, game.botElo, result.score, games.length),
+      ratingAfter: updatedRating(rating, game.botElo, result.score, games.length, streak: streak),
       moves: game.moves,
       hints: game.hints,
       takebacks: game.takebacks,

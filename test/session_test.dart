@@ -75,6 +75,7 @@ void main() {
     s.reconsider(showBetter: true);
     expect(s.phase, SessionPhase.userTurn);
     expect(s.hint, isNotNull);
+    expect(s.hintLine, isNotEmpty);
     expect(s.hints, 1);
 
     // Insist this time.

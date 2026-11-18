@@ -77,6 +77,9 @@ void main() {
   test('rating moves toward results', () {
     expect(updatedRating(1000, 1000, 1, 0), 1020);
     expect(updatedRating(1000, 1000, 0, 20), 990);
+    // A long run of wins moves the rating up to three times as fast.
+    expect(updatedRating(1000, 1000, 1, 20, streak: 3), 1015);
+    expect(updatedRating(1000, 1000, 1, 20, streak: 9), 1030);
     expect(expectedScore(1000, 1100), closeTo(0.36, 0.005));
   });
 

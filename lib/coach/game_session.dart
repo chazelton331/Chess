@@ -22,6 +22,7 @@ class MoveWarning {
     required this.chanceBefore,
     required this.chanceAfter,
     required this.best,
+    required this.bestLine,
     required this.reply,
     required this.mateIn,
   });
@@ -36,6 +37,9 @@ class MoveWarning {
 
   /// The engine's preferred move instead, in UCI notation.
   final String best;
+
+  /// The play the engine expects after [best], starting with it.
+  final List<String> bestLine;
 
   /// The opponent's strongest answer to [move], in UCI notation.
   final String? reply;
@@ -105,6 +109,24 @@ class GameSession extends ChangeNotifier {
   SessionPhase phase = SessionPhase.botThinking;
   MoveWarning? warning;
   String? hint;
+  List<String> _hintLine = const [];
+
+  /// The hinted move and the next couple of moves the engine expects after
+  /// it, in standard notation. Shows why a surprising hint works.
+  List<String> get hintLine {
+    if (hint == null) return const [];
+    final out = <String>[];
+    var pos = position;
+    for (final uci in _hintLine.take(3)) {
+      final move = moveFromUci(pos, uci);
+      if (move == null) break;
+      final String san;
+      (pos, san) = pos.makeSan(move);
+      out.add(san);
+    }
+    return out;
+  }
+
   GameRecord? finished;
   Object? error;
 
@@ -216,6 +238,7 @@ class GameSession extends ChangeNotifier {
         chanceBefore: winPercent(best.score),
         chanceAfter: winPercent(best.score) - drop,
         best: best.move,
+        bestLine: best.pv,
         reply: played != null && played.pv.length > 1 ? played.pv[1] : null,
         mateIn: mate != null && mate < 0 ? -mate : null,
       );
@@ -256,6 +279,7 @@ class GameSession extends ChangeNotifier {
     if (phase != SessionPhase.warning || w == null) return;
     if (showBetter) {
       hint = w.best;
+      _hintLine = w.bestLine;
       _hints++;
     }
     warning = null;
@@ -300,6 +324,7 @@ class GameSession extends ChangeNotifier {
     final analysis = await _analysis!;
     if (generation != _generation || phase != SessionPhase.userTurn) return;
     hint = analysis.lines.firstOrNull?.move;
+    _hintLine = analysis.lines.firstOrNull?.pv ?? const [];
     _hints++;
     _notify();
   });

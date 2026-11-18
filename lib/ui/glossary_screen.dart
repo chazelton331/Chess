@@ -64,7 +64,8 @@ const _sections = <String, List<_Term>>{
     _Term(
       'Rating',
       'A number for your playing strength. It goes up when you win and down when you lose, '
-          'by more when the result is a surprise. It moves fastest over your first ten games. '
+          'by more when the result is a surprise. It moves fastest over your first ten games, '
+          'and speeds up again during a run of wins or losses. '
           "It is this app's own scale, so it will not match your rating on other sites.",
     ),
     _Term(

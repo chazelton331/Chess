@@ -39,9 +39,13 @@ double moveAccuracy(double drop) =>
 /// Expected score of a [rating] player against [opponent].
 double expectedScore(double rating, num opponent) => 1 / (1 + pow(10, (opponent - rating) / 400));
 
-/// New rating after a game. Early games move the rating faster so it finds
-/// the player's level quickly.
-double updatedRating(double rating, int opponent, double score, int gamesPlayed) {
-  final k = gamesPlayed < 10 ? 40.0 : 20.0;
+/// New rating after a game.
+///
+/// Early games move the rating faster so it finds the player's level quickly.
+/// So does a run of wins or of losses: with [streak] results the same in a
+/// row (counting this one), the rating is clearly off and each further game
+/// moves it more, up to three times the usual step.
+double updatedRating(double rating, int opponent, double score, int gamesPlayed, {int streak = 1}) {
+  final k = (gamesPlayed < 10 ? 40.0 : 20.0) * (1 + (streak - 2) * 0.5).clamp(1.0, 3.0);
   return max(100, rating + k * (score - expectedScore(rating, opponent)));
 }
