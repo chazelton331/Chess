@@ -52,7 +52,12 @@ class _PlayScreenState extends State<PlayScreen> {
       if (s.phase == SessionPhase.warning) HapticFeedback.heavyImpact();
       if (s.phase == SessionPhase.over) HapticFeedback.mediumImpact();
     } else if (s.moves.length > _seenMoves) {
-      HapticFeedback.lightImpact();
+      // Captures land harder than quiet moves.
+      if (s.moves.last.san.contains('x')) {
+        HapticFeedback.mediumImpact();
+      } else {
+        HapticFeedback.lightImpact();
+      }
     }
     _seenMoves = s.moves.length;
     _seenPhase = s.phase;

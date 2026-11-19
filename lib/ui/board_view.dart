@@ -69,7 +69,25 @@ class _BoardViewState extends State<BoardView> {
         old.player != widget.player ||
         (old.onMove == null) != (widget.onMove == null)) {
       _controller.updatePosition(_game(), resetPremove: true);
+      _burstIfCapture(old.position);
     }
+  }
+
+  /// Sets off a burst on the square of a capture, timed to land as the
+  /// capturing piece arrives.
+  void _burstIfCapture(Position before) {
+    final move = widget.lastMove;
+    final after = widget.position;
+    // One piece fewer and the turn passed: a capture was just played, as
+    // opposed to a take-back or a jump to another position.
+    if (move is! NormalMove ||
+        after.turn == before.turn ||
+        after.board.occupied.size != before.board.occupied.size - 1) {
+      return;
+    }
+    Future<void>.delayed(const Duration(milliseconds: 180), () {
+      if (mounted && widget.position == after) _controller.triggerExplosion({move.to});
+    });
   }
 
   @override
