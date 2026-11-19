@@ -16,7 +16,9 @@ const _sections = <String, List<_Term>>{
     _Term(
       'Winning chances',
       'How likely you are to win from a position, from 0% to 100%, worked out from '
-          "Stockfish's evaluation. An equal position is 50%. Every move you make is compared "
+          "Stockfish's evaluation. An equal position is 50%. The bar under the board shows it "
+          'live. It assumes both sides play well from here, so against a weaker opponent '
+          'your real chances are better than it says. Every move you make is compared '
           'with the best move available: the more winning chances it gives away, the worse '
           'the label.',
     ),

@@ -456,6 +456,7 @@ class _Game extends StatelessWidget {
                 child: Text(_status(), key: ValueKey(_status()), style: t.bodyMedium),
               ),
             ),
+            _WinChanceBar(chance: s.winChance),
             _MoveList(moves: s.moves),
             if (s.hintLine.isNotEmpty)
               Padding(
@@ -513,6 +514,59 @@ class _Game extends StatelessWidget {
         recent.uci == recent.best ? const Annotation(symbol: '★', color: Color(0xFF2E9E57)) : null,
     };
     return badge == null ? const {} : {move.to: badge};
+  }
+}
+
+/// The player's chance of winning, as a bar that slides with each move.
+class _WinChanceBar extends StatelessWidget {
+  const _WinChanceBar({required this.chance});
+
+  /// 0 to 100.
+  final double chance;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: chance),
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, _) {
+          // Red when losing, amber when level, green when winning.
+          const amber = Color(0xFFE0A100), green = Color(0xFF2E9E57);
+          final color = value < 50
+              ? Color.lerp(scheme.error, amber, value / 50)!
+              : Color.lerp(amber, green, (value - 50) / 50)!;
+          return Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: value / 100,
+                    minHeight: 10,
+                    color: color,
+                    backgroundColor: scheme.surfaceContainerHighest,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 112,
+                child: Text(
+                  '${value.round()}% to win',
+                  textAlign: TextAlign.end,
+                  style: t.titleSmall?.copyWith(color: color, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 

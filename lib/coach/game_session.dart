@@ -108,6 +108,10 @@ class GameSession extends ChangeNotifier {
 
   SessionPhase phase = SessionPhase.botThinking;
   MoveWarning? warning;
+
+  /// The player's chance of winning from the current position, 0 to 100, as
+  /// the engine sees it with both sides playing well. Updated after each move.
+  double winChance = 50;
   String? hint;
   List<String> _hintLine = const [];
 
@@ -182,7 +186,16 @@ class GameSession extends ChangeNotifier {
 
   void _beginUserTurn() {
     phase = SessionPhase.userTurn;
-    _analysis = _engine.search(_positionCommand, movetimeMs: analysisMs, multiPv: 3)..ignore();
+    final generation = _generation;
+    final moveCount = _moves.length;
+    _analysis = _engine.search(_positionCommand, movetimeMs: analysisMs, multiPv: 3)
+      ..then((r) {
+        final best = r.lines.firstOrNull;
+        // Skip if the game moved on while the engine was looking.
+        if (best == null || generation != _generation || moveCount != _moves.length) return;
+        winChance = winPercent(best.score);
+        _notify();
+      }).ignore();
     _notify();
   }
 
@@ -218,6 +231,7 @@ class GameSession extends ChangeNotifier {
       played = r.lines.firstOrNull;
     }
     final drop = played == null ? 0.0 : max(0.0, winPercent(best.score) - winPercent(played.score));
+    _lastBestChance = winPercent(best.score);
     final judgment = judge(drop);
     final record = MoveRecord(
       san: pos.makeSan(move).$2,
@@ -250,6 +264,9 @@ class GameSession extends ChangeNotifier {
   });
 
   MoveRecord? _pending;
+
+  /// Winning chances with the best move in the position being checked.
+  double? _lastBestChance;
 
   /// Plays the move the coach warned about.
   Future<void> playAnyway() => _guard((_) async {
@@ -291,6 +308,8 @@ class GameSession extends ChangeNotifier {
 
   Future<void> _commitUserMove(Move move, MoveRecord record) async {
     _tentative = null;
+    final before = record.best == null ? null : _lastBestChance;
+    if (before != null) winChance = (before - (record.drop ?? 0)).clamp(0, 100);
     _positions.add(position.play(move));
     _moves.add(record);
     if (_checkGameOver()) return;
@@ -385,6 +404,7 @@ class GameSession extends ChangeNotifier {
     _pending = null;
     hint = null;
     phase = SessionPhase.over;
+    winChance = result.score * 100;
     _notify();
     finished = await _store.finishGame(game: _saved, result: result, ending: ending);
     _notify();

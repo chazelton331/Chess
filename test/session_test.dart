@@ -82,6 +82,7 @@ void main() {
     await s.userMove(blunder);
     await s.playAnyway();
     await until(s, () => s.phase == SessionPhase.userTurn || s.phase == SessionPhase.over);
+    expect(s.winChance, lessThan(35), reason: 'a bishop down');
     final played = s.moves[before];
     expect(played.warned, isTrue);
     expect(played.judgment, Judgment.blunder);
@@ -132,6 +133,7 @@ void main() {
     await until(s, () => s.finished != null);
     final g = s.finished!;
     expect(g.result, GameResult.win);
+    expect(s.winChance, 100);
     expect(g.ending, 'checkmate');
     expect(g.accuracy, greaterThan(90));
     expect(store.rating, greaterThan(300));
