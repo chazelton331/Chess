@@ -268,3 +268,158 @@ class GlowCard extends StatelessWidget {
     );
   }
 }
+
+class _Spark {
+  _Spark(Random r)
+    : angle = r.nextDouble() * 2 * pi,
+      speed = 2 + r.nextDouble() * 5,
+      length = 0.15 + r.nextDouble() * 0.45,
+      width = 1.5 + r.nextDouble() * 3,
+      color = _colors[r.nextInt(_colors.length)];
+
+  static const _colors = [
+    Color(0xFFFFE082),
+    Color(0xFFFFC107),
+    Color(0xFFFF7043),
+    Color(0xFFFF3D00),
+    Color(0xFFFFFFFF),
+  ];
+
+  /// Direction of flight, and distance covered in board squares.
+  final double angle, speed;
+
+  /// Streak length in squares, and stroke width in pixels.
+  final double length, width;
+  final Color color;
+}
+
+/// Paints the blast for a captured queen: a flash over the whole board, a
+/// fireball, three shockwave rings and a spray of sparks.
+class QueenBlastPainter extends CustomPainter {
+  QueenBlastPainter({required this.progress, required this.center, required this.squareSize})
+    : super(repaint: progress);
+
+  final Animation<double> progress;
+
+  /// Middle of the capture square, in board coordinates.
+  final Offset center;
+  final double squareSize;
+
+  static final List<_Spark> _sparks = () {
+    final r = Random(11);
+    return List.generate(90, (_) => _Spark(r));
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = progress.value;
+    if (t <= 0 || t >= 1) return;
+    final sq = squareSize;
+
+    if (t < 0.18) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = Colors.white.withValues(alpha: 0.75 * (1 - t / 0.18)),
+      );
+    }
+
+    if (t < 0.55) {
+      final grow = Curves.easeOutCubic.transform(t / 0.55);
+      final radius = sq * (0.5 + 2.6 * grow);
+      final fade = 1 - t / 0.55;
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              Colors.white.withValues(alpha: fade),
+              const Color(0xFFFFD54F).withValues(alpha: 0.9 * fade),
+              const Color(0xFFFF5722).withValues(alpha: 0.6 * fade),
+              const Color(0x00FF5722),
+            ],
+            stops: const [0, 0.3, 0.65, 1],
+          ).createShader(Rect.fromCircle(center: center, radius: radius)),
+      );
+    }
+
+    for (var i = 0; i < 3; i++) {
+      final rt = (t - i * 0.12) / 0.7;
+      if (rt <= 0 || rt >= 1) continue;
+      canvas.drawCircle(
+        center,
+        sq * 5 * Curves.easeOutCubic.transform(rt),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = sq * 0.22 * (1 - rt) + 1
+          ..color = Color.lerp(
+            const Color(0xFFFFF59D),
+            const Color(0xFFFF6D00),
+            rt,
+          )!.withValues(alpha: 1 - rt),
+      );
+    }
+
+    final fly = Curves.easeOutQuart.transform(t);
+    final spark = Paint()..strokeCap = StrokeCap.round;
+    for (final s in _sparks) {
+      final dir = Offset(cos(s.angle), sin(s.angle));
+      // Sparks shoot out, then sag under gravity.
+      final head = center + dir * (s.speed * sq * fly) + Offset(0, 1.8 * sq * t * t);
+      spark
+        ..color = s.color.withValues(alpha: (1 - t * t).clamp(0, 1))
+        ..strokeWidth = s.width * (1 - t * 0.6);
+      canvas.drawLine(head - dir * (s.length * sq * (1 - t)), head, spark);
+    }
+  }
+
+  @override
+  bool shouldRepaint(QueenBlastPainter old) => old.center != center || old.squareSize != squareSize;
+}
+
+/// How far the board is knocked sideways [t] of the way through a queen blast.
+Offset blastShake(double t) {
+  if (t <= 0 || t >= 0.5) return Offset.zero;
+  final strength = 10 * pow(1 - t / 0.5, 2);
+  return Offset(sin(t * 95) * strength, cos(t * 71) * strength * 0.7);
+}
+
+/// The words that slam in over the board when a queen falls.
+class BlastCaption extends StatelessWidget {
+  const BlastCaption({super.key, required this.progress});
+
+  final Animation<double> progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: progress,
+      builder: (context, _) {
+        final t = progress.value;
+        if (t <= 0.08 || t >= 1) return const SizedBox.shrink();
+        final scale = 0.4 + 0.6 * Curves.elasticOut.transform(((t - 0.08) / 0.5).clamp(0, 1));
+        final opacity = t < 0.75 ? 1.0 : (1 - (t - 0.75) / 0.25).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: opacity,
+          child: Transform.scale(
+            scale: scale,
+            child: const Text(
+              'QUEEN DOWN!',
+              style: TextStyle(
+                fontSize: 38,
+                fontWeight: FontWeight.w900,
+                fontStyle: FontStyle.italic,
+                letterSpacing: 1.5,
+                color: Color(0xFFFFE082),
+                shadows: [
+                  Shadow(color: Color(0xFFBF360C), blurRadius: 0, offset: Offset(3, 3)),
+                  Shadow(color: Color(0xCC000000), blurRadius: 18),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
