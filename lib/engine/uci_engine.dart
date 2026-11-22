@@ -39,10 +39,18 @@ class SearchResult {
 }
 
 /// Serialises searches on a single UCI engine.
+///
+/// The engine can be shut down with [suspend] and comes back by itself on the
+/// next search, so it need not be kept running while the app is in the
+/// background.
 class UciEngine {
-  UciEngine(this._transport);
+  UciEngine(this._connect);
 
-  final UciTransport _transport;
+  /// Starts the engine and returns the connection to it.
+  final Future<UciTransport> Function() _connect;
+
+  /// The running engine, or null while suspended.
+  UciTransport? _transport;
   final Map<String, String> _options = {};
   StreamSubscription<String>? _sub;
   void Function(String line)? _onLine;
@@ -52,8 +60,36 @@ class UciEngine {
   int minElo = 1320;
   int maxElo = 3190;
 
-  Future<void> init() async {
-    _sub = _transport.lines.listen((l) => _onLine?.call(l.trim()));
+  /// Starts the engine. Completes once it is ready to search.
+  Future<void> init() => _enqueue(_start);
+
+  /// Shuts the engine down after any search in progress. The next search
+  /// starts it again.
+  Future<void> suspend() => _enqueue(_stop);
+
+  Future<void> dispose() => suspend();
+
+  /// Runs [task] after everything already asked of the engine.
+  Future<T> _enqueue<T>(Future<T> Function() task) {
+    final result = _queue.then((_) => task());
+    _queue = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<void> _stop() async {
+    final transport = _transport;
+    if (transport == null) return;
+    _transport = null;
+    _options.clear();
+    await _sub?.cancel();
+    _sub = null;
+    await transport.dispose();
+  }
+
+  Future<void> _start() async {
+    if (_transport != null) return;
+    final transport = _transport = await _connect();
+    _sub = transport.lines.listen((l) => _onLine?.call(l.trim()));
     await _exchange('uci', (line) {
       if (line.startsWith('id name ')) name = line.substring(8);
       if (line.startsWith('option name UCI_Elo ')) {
@@ -72,14 +108,14 @@ class UciEngine {
     _onLine = (line) {
       if (!done.isCompleted && isDone(line)) done.complete();
     };
-    _transport.send(command);
+    _transport!.send(command);
     return done.future.timeout(const Duration(seconds: 20)).whenComplete(() => _onLine = null);
   }
 
   void _setOption(String name, String value) {
     if (_options[name] == value) return;
     _options[name] = value;
-    _transport.send('setoption name $name value $value');
+    _transport!.send('setoption name $name value $value');
   }
 
   /// Runs a search on [position], a UCI `position` command argument such as
@@ -94,11 +130,10 @@ class UciEngine {
     int? limitElo,
     List<String>? searchMoves,
   }) {
-    final result = _queue.then(
-      (_) => _search(position, movetimeMs, multiPv, limitElo, searchMoves),
-    );
-    _queue = result.then<void>((_) {}, onError: (_) {});
-    return result;
+    return _enqueue(() async {
+      await _start();
+      return _search(position, movetimeMs, multiPv, limitElo, searchMoves);
+    });
   }
 
   Future<SearchResult> _search(
@@ -114,7 +149,7 @@ class UciEngine {
 
     final lines = <int, PvLine>{};
     String? best;
-    _transport.send('position $position');
+    _transport!.send('position $position');
     final moves = searchMoves == null ? '' : ' searchmoves ${searchMoves.join(' ')}';
     await _exchange('go movetime $movetimeMs$moves', (line) {
       if (line.startsWith('info ')) {
@@ -131,11 +166,6 @@ class UciEngine {
     });
     final ordered = (lines.keys.toList()..sort()).map((k) => lines[k]!).toList();
     return SearchResult(bestMove: best, lines: ordered);
-  }
-
-  Future<void> dispose() async {
-    await _sub?.cancel();
-    await _transport.dispose();
   }
 }
 

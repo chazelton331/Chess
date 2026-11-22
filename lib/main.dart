@@ -63,7 +63,8 @@ class _LoaderState extends State<_Loader> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Chess Coach could not start.\n${snapshot.error}',
+                          'Chess Coach could not start.\n${snapshot.error}\n\n'
+                          'If trying again does not help, close the app fully and reopen it.',
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
@@ -92,12 +93,30 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _tab = 0;
+
+  /// Stops the engine whenever the app leaves the screen; the next move
+  /// starts it again. Left running in the background, it can outlive the
+  /// app's screen being torn down by Android, and a stranded engine blocks a
+  /// new one from starting until the whole app is killed.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      widget.engine.suspend();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final error = widget.store.loadError;
     if (error != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

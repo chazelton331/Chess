@@ -34,7 +34,7 @@ void main() {
 
   setUpAll(() async {
     try {
-      engine = UciEngine(await ProcessTransport.start());
+      engine = UciEngine(ProcessTransport.start);
       await engine!.init();
     } on StateError {
       engine = null;
@@ -96,6 +96,22 @@ void main() {
     expect(store.games.single.ending, 'resignation');
     expect(store.rating, lessThan(defaultRating));
     expect(store.current, isNull);
+    s.dispose();
+  });
+
+  test('the engine comes back after being suspended', () async {
+    final e = engine;
+    if (e == null) return markTestSkipped('stockfish not installed');
+    final s = GameSession.start(e, store, rng: Random(4));
+    await play(s, 'e2e4');
+    await until(s, () => s.phase == SessionPhase.userTurn);
+    // What happens when the app goes to the background and returns.
+    await e.suspend();
+    await e.suspend();
+    await play(s, 'g1f3');
+    await until(s, () => s.phase == SessionPhase.userTurn);
+    expect(s.moves.length, 4);
+    expect(s.error, isNull);
     s.dispose();
   });
 

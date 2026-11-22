@@ -15,7 +15,7 @@ Future<void> main(List<String> args) async {
   final temperature = double.parse(args[0]);
   final elo = int.parse(args[1]);
   final games = args.length > 2 ? int.parse(args[2]) : 20;
-  final engine = UciEngine(await ProcessTransport.start());
+  final engine = UciEngine(ProcessTransport.start);
   await engine.init();
   final rng = Random(7);
   var score = 0.0;
