@@ -4,6 +4,9 @@ A Flutter chess practice app: play Stockfish set just above the player's rating,
 checked for blunders before it is played. Android first; the iOS project exists but has never
 been built. See `README.md` for what it does and how the opponent's strength works.
 
+**Read `docs/handoff.md` first when picking this project up.** It has the history, what the owner
+has asked for, what is verified and what is still waiting on their phone.
+
 ## Commands
 
 ```sh
