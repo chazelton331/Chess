@@ -4,8 +4,10 @@ A Flutter chess practice app: play Stockfish set just above the player's rating,
 checked for blunders before it is played. Android first; iOS builds but has only run in the
 simulator. See `README.md` for what it does and how the opponent's strength works.
 
-**Read `docs/handoff.md` first when picking this project up.** It has the history, what the owner
-has asked for, what is verified and what is still waiting on their phone.
+**Read `docs/handoff.md` first when picking this project up, if it is there.** It has the history,
+what has been asked for, what is verified and what is still waiting on a phone. It and
+`docs/store-release.md` are private working notes: they are kept out of the repository
+(`.gitignore`) and exist only on the owner's computer.
 
 ## Commands
 

@@ -49,3 +49,7 @@ app.*.map.json
 
 # Sideload builds from scripts/build-apk.sh
 /dist/
+
+# Private working notes, not published
+/docs/handoff.md
+/docs/store-release.md
