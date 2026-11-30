@@ -1,4 +1,4 @@
-# Chess Coach
+# Knightly
 
 A Flutter app for practising chess against Stockfish on your own phone. It is built for Android;
 the iOS project is included but untested.
@@ -9,6 +9,8 @@ the iOS project is included but untested.
   you see the reply that punishes it and can take it back, ask for a better move, or play it anyway.
 - **Your record.** Wins, draws and losses, a rating chart, accuracy, and notes on where your
   mistakes tend to happen. Any finished game can be replayed with its mistakes marked.
+- **Shared phones.** Add a player for each person. Everyone has their own rating, games,
+  settings and unfinished game, and the app picks up where each left off.
 - **Local only.** Everything is one JSON file in the app's private storage. Settings has
   "Save backup file" and "Restore from backup file", plus PGN export.
 
@@ -18,8 +20,8 @@ Needs Flutter 3.47 or newer and the Android SDK with the NDK.
 
 ```sh
 flutter pub get
-flutter build apk --release
-# build/app/outputs/flutter-apk/app-release.apk
+scripts/build-apk.sh              # an APK to install on your own phone, in dist/
+flutter build appbundle --release # the bundle for Google Play
 ```
 
 The first Android build downloads Stockfish's small neural net (about 1 MB) from
@@ -46,5 +48,5 @@ app's own scale.
 
 ## Licence note
 
-Stockfish and the lichess `chessground` board are GPL v3. That is fine for personal use; if you
-distribute the app, it has to be under the GPL v3 too.
+Knightly is free software under the GNU General Public License v3; see `LICENSE`. It is built on
+Stockfish, and on the lichess `chessground` board and `dartchess` rules library, all GPL v3.

@@ -54,7 +54,8 @@ int botEloFor(double rating, int challenge, int engineMaxElo) =>
 
 /// One game against the bot, with the coach watching the player's moves.
 class GameSession extends ChangeNotifier {
-  GameSession._(this._engine, this._store, this._rng, this.userSide, this.botElo);
+  GameSession._(this._engine, this._store, this._rng, this.userSide, this.botElo)
+    : _playerId = _store.activeId;
 
   /// Starts a new game.
   factory GameSession.start(UciEngine engine, AppStore store, {Random? rng}) {
@@ -86,6 +87,10 @@ class GameSession extends ChangeNotifier {
 
   final UciEngine _engine;
   final AppStore _store;
+
+  /// Whose game this is. The game keeps saving to this player even if the
+  /// app is handed to someone else while a move is being worked out.
+  final String _playerId;
   final Random _rng;
   final Side userSide;
   final int botElo;
@@ -319,7 +324,7 @@ class GameSession extends ChangeNotifier {
   Future<void> _botMove() => _guard((generation) async {
     phase = SessionPhase.botThinking;
     _notify();
-    unawaited(_store.saveCurrent(_saved));
+    unawaited(_store.saveCurrent(_saved, player: _playerId));
     final pos = position;
     // A short pause so the reply does not land the instant the piece is dropped.
     final results = await Future.wait([
@@ -332,7 +337,7 @@ class GameSession extends ChangeNotifier {
     if (move == null) throw StateError('The engine returned no legal move ($uci).');
     _positions.add(pos.play(move));
     _moves.add(MoveRecord(san: pos.makeSan(move).$2, uci: uciOf(pos, move)));
-    unawaited(_store.saveCurrent(_saved));
+    unawaited(_store.saveCurrent(_saved, player: _playerId));
     if (_checkGameOver()) return;
     _beginUserTurn();
   });
@@ -363,7 +368,7 @@ class GameSession extends ChangeNotifier {
       }
     }
     _takebacks++;
-    unawaited(_store.saveCurrent(_saved));
+    unawaited(_store.saveCurrent(_saved, player: _playerId));
     _beginUserTurn();
   }
 
@@ -406,7 +411,12 @@ class GameSession extends ChangeNotifier {
     phase = SessionPhase.over;
     winChance = result.score * 100;
     _notify();
-    finished = await _store.finishGame(game: _saved, result: result, ending: ending);
+    finished = await _store.finishGame(
+      game: _saved,
+      result: result,
+      ending: ending,
+      player: _playerId,
+    );
     _notify();
   }
 }

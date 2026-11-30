@@ -11,9 +11,12 @@ import 'play_screen.dart' show judgmentColor, judgmentMark;
 
 /// Steps through a finished game, showing what the coach thought of each move.
 class ReviewScreen extends StatefulWidget {
-  const ReviewScreen({super.key, required this.game});
+  const ReviewScreen({super.key, required this.game, required this.player});
 
   final GameRecord game;
+
+  /// The name of the player whose game this is.
+  final String player;
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
@@ -81,7 +84,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             tooltip: 'Copy PGN',
             icon: const Icon(Icons.copy),
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: g.pgn));
+              await Clipboard.setData(ClipboardData(text: g.pgnAs(widget.player)));
               if (!context.mounted) return;
               ScaffoldMessenger.of(context)
                   .showSnackBar(const SnackBar(content: Text('PGN copied')));

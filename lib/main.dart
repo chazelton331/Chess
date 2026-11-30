@@ -11,11 +11,11 @@ import 'ui/settings_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ChessCoachApp());
+  runApp(const KnightlyApp());
 }
 
-class ChessCoachApp extends StatelessWidget {
-  const ChessCoachApp({super.key});
+class KnightlyApp extends StatelessWidget {
+  const KnightlyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +23,7 @@ class ChessCoachApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E9E57), brightness: b),
     );
     return MaterialApp(
-      title: 'Chess Coach',
+      title: 'Knightly',
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
@@ -63,7 +63,7 @@ class _LoaderState extends State<_Loader> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Chess Coach could not start.\n${snapshot.error}\n\n'
+                          'Knightly could not start.\n${snapshot.error}\n\n'
                           'If trying again does not help, close the app fully and reopen it.',
                           textAlign: TextAlign.center,
                         ),

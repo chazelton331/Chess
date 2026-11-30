@@ -12,6 +12,7 @@ import '../data/store.dart';
 import '../engine/uci_engine.dart';
 import 'board_view.dart';
 import 'effects.dart';
+import 'players_sheet.dart';
 import 'review_screen.dart';
 
 class PlayScreen extends StatefulWidget {
@@ -29,11 +30,32 @@ class _PlayScreenState extends State<PlayScreen> {
   int _seenMoves = 0;
   SessionPhase? _seenPhase;
 
+  /// The player whose game is on screen.
+  late String _playerId = widget.store.activeId;
+
   @override
   void initState() {
     super.initState();
+    widget.store.addListener(_followPlayer);
+    _resume();
+  }
+
+  /// Picks up the current player's unfinished game, if they have one.
+  void _resume() {
     final saved = widget.store.current;
     if (saved != null) _watch(GameSession.resume(widget.engine, widget.store, saved));
+  }
+
+  /// When the app is handed to another player, puts the game on screen away
+  /// (it is saved after every move) and brings back theirs.
+  void _followPlayer() {
+    if (widget.store.activeId == _playerId) return;
+    _playerId = widget.store.activeId;
+    setState(() {
+      _session?.dispose();
+      _session = null;
+      _resume();
+    });
   }
 
   void _watch(GameSession session) {
@@ -65,6 +87,7 @@ class _PlayScreenState extends State<PlayScreen> {
 
   @override
   void dispose() {
+    widget.store.removeListener(_followPlayer);
     _session?.dispose();
     super.dispose();
   }
@@ -135,6 +158,41 @@ class _NewGame extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  Tooltip(
+                    message: 'Change player',
+                    child: Material(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      shape: const StadiumBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => showPlayersSheet(context, store),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.person_outline, size: 18, color: onCard),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  store.active.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: onCard,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.swap_horiz, size: 18, color: onCard),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Text(
                     'YOUR RATING',
                     style: t.labelLarge?.copyWith(
@@ -310,7 +368,9 @@ class _PlayerBar extends StatelessWidget {
         children: [
           _Avatar(icon: icon),
           const SizedBox(width: 10),
-          Text(name, style: t.titleMedium),
+          Flexible(
+            child: Text(name, style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
           if (lead > 0) ...[
             const SizedBox(width: 8),
             Text(
@@ -318,7 +378,7 @@ class _PlayerBar extends StatelessWidget {
               style: t.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
             ),
           ],
-          const Spacer(),
+          const SizedBox(width: 12),
           ?trailing,
         ],
       ),
@@ -454,7 +514,8 @@ class _Game extends StatelessWidget {
             ),
             _PlayerBar(
               icon: Icons.person_outline,
-              name: 'You ${store.rating.round()}',
+              name:
+                  '${store.players.length > 1 ? store.active.name : 'You'} ${store.rating.round()}',
               lead: materialLead(s.shownPosition, s.userSide),
               trailing: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
@@ -776,7 +837,9 @@ class _ResultCard extends StatelessWidget {
         OutlinedButton(
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute<void>(builder: (_) => ReviewScreen(game: g)),
+            MaterialPageRoute<void>(
+              builder: (_) => ReviewScreen(game: g, player: store.active.name),
+            ),
           ),
           child: const Text('Review'),
         ),

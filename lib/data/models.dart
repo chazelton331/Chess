@@ -106,15 +106,16 @@ class GameRecord {
     GameResult.loss => userIsWhite ? '0-1' : '1-0',
   };
 
-  String get pgn {
+  /// The game as PGN, with the player called [player].
+  String pgnAs(String player) {
     final bot = 'Stockfish ($botElo)';
     final d = date.toLocal();
     String two(int n) => n.toString().padLeft(2, '0');
     final b = StringBuffer()
-      ..writeln('[Event "Chess Coach practice"]')
+      ..writeln('[Event "Knightly practice"]')
       ..writeln('[Date "${d.year}.${two(d.month)}.${two(d.day)}"]')
-      ..writeln('[White "${userIsWhite ? 'Me' : bot}"]')
-      ..writeln('[Black "${userIsWhite ? bot : 'Me'}"]')
+      ..writeln('[White "${userIsWhite ? player : bot}"]')
+      ..writeln('[Black "${userIsWhite ? bot : player}"]')
       ..writeln('[Result "$pgnResult"]')
       ..writeln('[WhiteElo "${userIsWhite ? ratingBefore.round() : botElo}"]')
       ..writeln('[BlackElo "${userIsWhite ? botElo : ratingBefore.round()}"]')

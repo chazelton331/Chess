@@ -1,0 +1,47 @@
+PODS:
+  - file_picker_darwin (1.0.0):
+    - Flutter
+    - FlutterMacOS
+  - Flutter (1.0.0)
+  - integration_test (0.0.1):
+    - Flutter
+  - multistockfish_chess (0.6.0):
+    - Flutter
+  - multistockfish_light (0.1.0):
+    - Flutter
+  - multistockfish_variant (0.4.0):
+    - Flutter
+
+DEPENDENCIES:
+  - file_picker_darwin (from `.symlinks/plugins/file_picker_darwin/darwin`)
+  - Flutter (from `Flutter`)
+  - integration_test (from `.symlinks/plugins/integration_test/ios`)
+  - multistockfish_chess (from `.symlinks/plugins/multistockfish_chess/ios`)
+  - multistockfish_light (from `.symlinks/plugins/multistockfish_light/ios`)
+  - multistockfish_variant (from `.symlinks/plugins/multistockfish_variant/ios`)
+
+EXTERNAL SOURCES:
+  file_picker_darwin:
+    :path: ".symlinks/plugins/file_picker_darwin/darwin"
+  Flutter:
+    :path: Flutter
+  integration_test:
+    :path: ".symlinks/plugins/integration_test/ios"
+  multistockfish_chess:
+    :path: ".symlinks/plugins/multistockfish_chess/ios"
+  multistockfish_light:
+    :path: ".symlinks/plugins/multistockfish_light/ios"
+  multistockfish_variant:
+    :path: ".symlinks/plugins/multistockfish_variant/ios"
+
+SPEC CHECKSUMS:
+  file_picker_darwin: 4c2b9a50ea44cb3b071381ea0cf48591bdd80251
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
+  integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
+  multistockfish_chess: 734b184361abaa50e27fd7d9e6c47ec49192bf85
+  multistockfish_light: 7d83d7b0459629db2521f8f6e486d3ea63f5c5ff
+  multistockfish_variant: 98a2aebf672845634ab7feea5029c15ff3b3e098
+
+PODFILE CHECKSUM: 3ba3a73b1b12adcf321a227a745625fe0888cc82
+
+COCOAPODS: 1.17.0

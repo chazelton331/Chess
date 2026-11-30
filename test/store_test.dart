@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:chess_coach/coach/bot.dart';
@@ -54,6 +55,82 @@ void main() {
     await a.finishGame(game: game(), result: GameResult.draw, ending: 'stalemate');
     expect(await b.importJson(a.exportJson(), merge: true), 1);
     expect(b.games.length, 3);
+    expect(b.rating, closeTo(a.rating, 0.1));
+  });
+
+  test('each player has their own rating, games, settings and unfinished game', () async {
+    final s = await AppStore.open(dir);
+    final first = s.active;
+    await s.finishGame(game: game(), result: GameResult.win, ending: 'checkmate');
+    await s.saveCurrent(game());
+
+    final second = await s.addPlayer('Grace');
+    expect(s.activeId, second.id);
+    expect(s.rating, defaultRating);
+    expect(s.games, isEmpty);
+    expect(s.current, isNull);
+    await s.updateSettings(s.settings.copyWith(challenge: -100));
+    await s.finishGame(game: game(), result: GameResult.loss, ending: 'resignation');
+    expect(s.rating, lessThan(defaultRating));
+
+    await s.switchPlayer(first.id);
+    expect(s.rating, greaterThan(defaultRating));
+    expect(s.games.single.result, GameResult.win);
+    expect(s.current, isNotNull);
+    expect(s.settings.challenge, 100);
+    expect(s.exportPgn(), contains('[White "Player 1"]'));
+
+    final reopened = await AppStore.open(dir);
+    expect(reopened.activeId, first.id);
+    expect(reopened.players.map((p) => p.name), ['Player 1', 'Grace']);
+    expect(reopened.players.last.settings.challenge, -100);
+    expect(reopened.totalGames, 2);
+
+    await reopened.renamePlayer(second.id, 'Grace H');
+    await reopened.removePlayer(first.id);
+    expect(reopened.active.name, 'Grace H');
+    // The last player cannot be removed.
+    await reopened.removePlayer(second.id);
+    expect(reopened.players.single.games.single.result, GameResult.loss);
+  });
+
+  test('a data file from before players existed becomes the first player', () async {
+    final old = await AppStore.open(dir);
+    await old.finishGame(game: game(), result: GameResult.win, ending: 'checkmate');
+    final json = old.active.toJson()
+      ..remove('id')
+      ..remove('name')
+      ..addAll({'app': 'chess_coach', 'version': 1});
+    await File('${dir.path}/chess_coach_data.json').writeAsString(jsonEncode(json));
+
+    final s = await AppStore.open(dir);
+    expect(s.loadError, isNull);
+    expect(s.players.single.name, 'Player 1');
+    expect(s.games.length, 1);
+    expect(s.rating, closeTo(old.rating, 0.1));
+
+    // Restored as "add", such a backup goes to whoever is playing now.
+    final grace = await s.addPlayer('Grace');
+    expect(await s.importJson(jsonEncode(json), merge: true), 1);
+    expect(grace.games.length, 1);
+    expect(s.players.length, 2);
+  });
+
+  test('adding a backup merges players who are here and brings the others along', () async {
+    final a = await AppStore.open(dir);
+    await a.finishGame(game: game(), result: GameResult.win, ending: 'checkmate');
+    final other = await Directory.systemTemp.createTemp('chess_coach_test');
+    addTearDown(() => other.delete(recursive: true));
+    final b = await AppStore.open(other);
+    await b.importJson(a.exportJson(), merge: false);
+
+    await a.addPlayer('Grace');
+    await a.finishGame(game: game(), result: GameResult.draw, ending: 'stalemate');
+    await a.switchPlayer(a.players.first.id);
+    await a.finishGame(game: game(), result: GameResult.loss, ending: 'resignation');
+
+    expect(await b.importJson(a.exportJson(), merge: true), 2);
+    expect(b.players.map((p) => (p.name, p.games.length)), [('Player 1', 2), ('Grace', 1)]);
     expect(b.rating, closeTo(a.rating, 0.1));
   });
 

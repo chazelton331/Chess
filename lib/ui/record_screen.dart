@@ -215,8 +215,12 @@ class _GameTile extends StatelessWidget {
           '${change >= 0 ? '+' : ''}$change',
         ].join(' · '),
       ),
-      onTap: () =>
-          Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ReviewScreen(game: g))),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ReviewScreen(game: g, player: store.active.name),
+        ),
+      ),
       onLongPress: () async {
         final yes = await showDialog<bool>(
           context: context,

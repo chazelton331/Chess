@@ -1,4 +1,4 @@
-package dev.hazelton.chess_coach
+package dev.hazelton.knightly
 
 import io.flutter.embedding.android.FlutterActivity
 

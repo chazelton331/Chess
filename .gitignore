@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Sideload builds from scripts/build-apk.sh
+/dist/

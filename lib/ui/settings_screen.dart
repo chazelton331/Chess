@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../coach/bot.dart';
@@ -8,6 +9,10 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../engine/uci_engine.dart';
 import 'glossary_screen.dart';
+import 'players_sheet.dart';
+
+/// Where the app's source is published, as the GPL requires.
+const sourceUrl = 'https://github.com/chazelton331/Chess';
 
 const _challenges = {-100: 'Easier', 0: 'Even', 100: 'Hard', 200: 'Harder'};
 
@@ -27,7 +32,7 @@ class SettingsScreen extends StatelessWidget {
     final stamp = '${d.year}${'${d.month}'.padLeft(2, '0')}${'${d.day}'.padLeft(2, '0')}';
     try {
       final saved = await FilePicker.saveFile(
-        fileName: pgn ? 'chess-coach-games-$stamp.pgn' : 'chess-coach-backup-$stamp.json',
+        fileName: pgn ? 'knightly-games-$stamp.pgn' : 'knightly-backup-$stamp.json',
         bytes: utf8.encode(pgn ? store.exportPgn() : store.exportJson()),
         mimeType: pgn ? 'application/x-chess-pgn' : 'application/json',
       );
@@ -48,26 +53,28 @@ class SettingsScreen extends StatelessWidget {
       return;
     }
     if (!context.mounted) return;
+    // Nothing here worth keeping: one player who has not finished a game.
+    final fresh = store.totalGames == 0 && store.players.length == 1;
     final merge = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Restore backup'),
         content: Text(
-          store.games.isEmpty
-              ? 'Load the games, rating and settings from this backup?'
-              : 'Add the backup\'s games to the ${store.games.length} on this device, or replace '
-                    'everything here with the backup?',
+          fresh
+              ? 'Load the players, games, ratings and settings from this backup?'
+              : 'Add the backup\'s games to the ${store.totalGames} on this device, or replace '
+                    'everything here, for every player, with the backup?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          if (store.games.isNotEmpty)
+          if (!fresh)
             TextButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Replace'),
             ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, store.games.isNotEmpty),
-            child: Text(store.games.isEmpty ? 'Restore' : 'Add'),
+            onPressed: () => Navigator.pop(context, !fresh),
+            child: Text(fresh ? 'Restore' : 'Add'),
           ),
         ],
       ),
@@ -122,6 +129,19 @@ class SettingsScreen extends StatelessWidget {
         );
         return ListView(
           children: [
+            header('Players'),
+            ListTile(
+              leading: const Icon(Icons.group_outlined),
+              title: Text(store.active.name),
+              subtitle: Text(
+                store.players.length == 1
+                    ? 'Add a player to share the app. Each has their own rating and games.'
+                    : 'Playing now, of ${store.players.length} players. The settings below '
+                          'are ${store.active.name}\'s own.',
+              ),
+              trailing: const Icon(Icons.swap_horiz),
+              onTap: () => showPlayersSheet(context, store),
+            ),
             header('Opponent strength'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -166,7 +186,7 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.save_alt),
               title: const Text('Save backup file'),
-              subtitle: const Text('Games, rating and settings as one JSON file'),
+              subtitle: const Text('Every player\'s games, rating and settings as one JSON file'),
               onTap: () => _export(context, pgn: false),
             ),
             ListTile(
@@ -195,7 +215,19 @@ class SettingsScreen extends StatelessWidget {
                 'Runs on this device. Nothing leaves your phone.\n'
                 'Stockfish and the lichess board are open source under the GPL v3.',
               ),
-              onTap: () => showLicensePage(context: context, applicationName: 'Chess Coach'),
+              onTap: () => showLicensePage(context: context, applicationName: 'Knightly'),
+            ),
+            ListTile(
+              title: const Text('Source code'),
+              subtitle: const Text(
+                'Knightly is free software under the GNU General Public License v3.\n'
+                '$sourceUrl\n'
+                'Tap to copy the address.',
+              ),
+              onTap: () async {
+                await Clipboard.setData(const ClipboardData(text: sourceUrl));
+                if (context.mounted) _say(context, 'Address copied');
+              },
             ),
           ],
         );

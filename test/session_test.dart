@@ -132,6 +132,35 @@ void main() {
     r.dispose();
   });
 
+  test('a game keeps saving to its own player after the app is handed to someone else', () async {
+    final e = engine;
+    if (e == null) return markTestSkipped('stockfish not installed');
+    final first = store.active;
+    final s = GameSession.start(e, store, rng: Random(1));
+    await play(s, 'e2e4');
+    await until(s, () => s.phase == SessionPhase.userTurn);
+
+    final second = await store.addPlayer('Grace');
+    expect(store.current, isNull);
+    await store.updateSettings(const Settings(side: SideChoice.white));
+    final theirs = GameSession.start(e, store, rng: Random(2));
+    await play(theirs, 'd2d4');
+    await until(theirs, () => theirs.phase == SessionPhase.userTurn);
+
+    // The first player's game goes on in the background and ends.
+    await play(s, 'd2d4');
+    await until(s, () => s.phase == SessionPhase.userTurn);
+    await s.resign();
+    expect(first.games.single.result, GameResult.loss);
+    expect(first.current, isNull);
+    expect(first.rating, lessThan(defaultRating));
+    expect(second.games, isEmpty);
+    expect(second.rating, defaultRating);
+    expect(second.current!.moves.first.uci, 'd2d4');
+    s.dispose();
+    theirs.dispose();
+  });
+
   test('a full game against the weakest bot reaches a result and is rated', () async {
     final e = engine;
     if (e == null) return markTestSkipped('stockfish not installed');
@@ -154,7 +183,7 @@ void main() {
     expect(g.accuracy, greaterThan(90));
     expect(store.rating, greaterThan(300));
     expect(replay(g.moves.map((m) => m.uci)).length, g.moves.length + 1);
-    expect(g.pgn, contains('0-1'));
+    expect(g.pgnAs('Ada'), allOf(contains('0-1'), contains('[Black "Ada"]')));
     s.dispose();
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
