@@ -7,6 +7,11 @@ the iOS project is included but untested.
   (100 points by default), and the rating moves after every game, quickly at first.
 - **Blunder warnings.** Every move you make is checked before it is played. If it is a blunder
   you see the reply that punishes it and can take it back, ask for a better move, or play it anyway.
+- **Move scores.** Pick up a piece and each square it can go to shows how many pawns ahead or
+  behind that move leaves you, coloured from green (good) to red (blunder). On by default; there
+  is a switch in Settings.
+- **Captures with a bang.** Taking a piece sets off a blast sized to what it was worth, from a
+  pop for a pawn to a board-shaking explosion for a queen.
 - **Your record.** Wins, draws and losses, a rating chart, accuracy, and notes on where your
   mistakes tend to happen. Any finished game can be replayed with its mistakes marked.
 - **Shared phones.** Add a player for each person. Everyone has their own rating, games,

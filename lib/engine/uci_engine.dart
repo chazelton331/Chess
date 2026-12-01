@@ -29,13 +29,18 @@ class PvLine {
 }
 
 class SearchResult {
-  const SearchResult({required this.bestMove, required this.lines});
+  const SearchResult({required this.bestMove, required this.lines, this.byMove = const {}});
 
   /// The engine's chosen move, or null when the position has no legal move.
   final String? bestMove;
 
   /// Lines ordered best first.
   final List<PvLine> lines;
+
+  /// The deepest line seen for each first move. When time runs out part way
+  /// through a depth, [lines] can name one move twice and drop another; this
+  /// does not.
+  final Map<String, PvLine> byMove;
 }
 
 /// Serialises searches on a single UCI engine.
@@ -148,13 +153,17 @@ class UciEngine {
     _setOption('MultiPV', '$multiPv');
 
     final lines = <int, PvLine>{};
+    final byMove = <String, PvLine>{};
     String? best;
     _transport!.send('position $position');
     final moves = searchMoves == null ? '' : ' searchmoves ${searchMoves.join(' ')}';
     await _exchange('go movetime $movetimeMs$moves', (line) {
       if (line.startsWith('info ')) {
         final parsed = parseInfo(line);
-        if (parsed != null) lines[parsed.$1] = parsed.$2;
+        if (parsed != null) {
+          lines[parsed.$1] = parsed.$2;
+          byMove[parsed.$2.move] = parsed.$2;
+        }
         return false;
       }
       if (line.startsWith('bestmove')) {
@@ -165,7 +174,7 @@ class UciEngine {
       return false;
     });
     final ordered = (lines.keys.toList()..sort()).map((k) => lines[k]!).toList();
-    return SearchResult(bestMove: best, lines: ordered);
+    return SearchResult(bestMove: best, lines: ordered, byMove: byMove);
   }
 }
 

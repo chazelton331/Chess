@@ -182,6 +182,15 @@ class SettingsScreen extends StatelessWidget {
                 onSelectionChanged: (v) => store.updateSettings(s.copyWith(warnLevel: v.first)),
               ),
             ),
+            SwitchListTile(
+              title: const Text('Score each move'),
+              subtitle: const Text(
+                'Pick up a piece to see how many pawns ahead or behind each of its moves leaves '
+                'you. Green is a good move, yellow and orange lose ground, red is a blunder.',
+              ),
+              value: s.moveScores,
+              onChanged: (v) => store.updateSettings(s.copyWith(moveScores: v)),
+            ),
             header('Backup'),
             ListTile(
               leading: const Icon(Icons.save_alt),

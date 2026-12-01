@@ -161,6 +161,38 @@ void main() {
     theirs.dispose();
   });
 
+  test('scores every move of a picked-up piece, and stops when turned off', () async {
+    final e = engine;
+    if (e == null) return markTestSkipped('stockfish not installed');
+    final s = GameSession.start(e, store, rng: Random(1));
+    await play(s, 'e2e4');
+    await until(s, () => s.phase == SessionPhase.userTurn);
+    final pos = s.position;
+    // Ba6 hangs the bishop; the other bishop moves are fine.
+    if (moveFromUci(pos, 'f1a6') == null) return markTestSkipped('the bot blocked the diagonal');
+    expect(s.moveScores, isEmpty);
+    await s.selectPiece(Square.f1);
+    expect(s.moveScores.keys.toSet(), pos.legalMoves[Square.f1]!.squares.toSet());
+    expect(s.moveScores[Square.a6]!.judgment, Judgment.blunder);
+    expect(s.moveScores[Square.a6]!.score, lessThan(-150));
+    expect(s.moveScores[Square.e2]!.judgment, isNot(Judgment.blunder));
+
+    // Putting the piece down clears the badges; another piece gets its own.
+    await s.selectPiece(null);
+    expect(s.moveScores, isEmpty);
+    await s.selectPiece(Square.g1);
+    expect(s.moveScores, isNotEmpty);
+
+    await play(s, 'g1f3');
+    expect(s.moveScores, isEmpty);
+    await until(s, () => s.phase == SessionPhase.userTurn);
+    await store.updateSettings(store.settings.copyWith(moveScores: false));
+    await s.selectPiece(Square.f1);
+    expect(s.moveScores, isEmpty);
+    expect(s.error, isNull);
+    s.dispose();
+  });
+
   test('a full game against the weakest bot reaches a result and is rated', () async {
     final e = engine;
     if (e == null) return markTestSkipped('stockfish not installed');

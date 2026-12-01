@@ -160,6 +160,22 @@ void main() {
     expect(expectedScore(1000, 1100), closeTo(0.36, 0.005));
   });
 
+  test('move scores are on unless turned off, and read as pawns', () async {
+    final s = await AppStore.open(dir);
+    expect(s.settings.moveScores, isTrue);
+    await s.updateSettings(s.settings.copyWith(moveScores: false));
+    expect((await AppStore.open(dir)).settings.moveScores, isFalse);
+    expect(Settings.fromJson(const {'challenge': 0}).moveScores, isTrue);
+
+    String label(int score, [int? mate]) =>
+        MoveScore(score: score, mate: mate, judgment: Judgment.good).label;
+    expect(
+      [label(83), label(-640), label(0), label(-4), label(1250), label(-996)],
+      ['+0.8', '-6.4', '0.0', '0.0', '+13', '-10'],
+    );
+    expect([label(9970, 3), label(-9980, -2)], ['M3', '-M2']);
+  });
+
   test('judgment thresholds', () {
     expect(winPercent(0), 50);
     expect(judge(winPercent(0) - winPercent(-300)), Judgment.blunder);

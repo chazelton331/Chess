@@ -32,6 +32,31 @@ Judgment judge(double drop) {
   return Judgment.good;
 }
 
+/// What the engine makes of one possible move, from the mover's side.
+class MoveScore {
+  const MoveScore({required this.score, this.mate, required this.judgment});
+
+  /// Centipawns the mover is ahead by after the move, with best play.
+  final int score;
+
+  /// Moves until mate, when one is forced: positive if the mover gives it.
+  final int? mate;
+
+  /// How the move compares with the best one available.
+  final Judgment judgment;
+
+  /// Short form for a badge: pawns ahead or behind, such as `+0.8`, `-6.4`
+  /// or `+12`, or `M3` and `-M2` for a forced mate.
+  String get label {
+    final m = mate;
+    if (m != null) return m > 0 ? 'M$m' : '-M${-m}';
+    final pawns = score / 100;
+    final text = pawns.abs() >= 9.95 ? '${pawns.abs().round()}' : pawns.abs().toStringAsFixed(1);
+    if (text == '0.0') return text;
+    return '${pawns < 0 ? '-' : '+'}$text';
+  }
+}
+
 /// Accuracy (0-100) of one move that gave away [drop] win-percent points.
 double moveAccuracy(double drop) =>
     (103.1668 * exp(-0.04354 * drop) - 3.1669).clamp(0, 100).toDouble();

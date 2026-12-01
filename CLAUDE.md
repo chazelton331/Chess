@@ -19,7 +19,7 @@ flutter run -d linux              # or -d macos; uses the `stockfish` binary ins
 scripts/build-apk.sh              # the APK for the owner's phone; never a bare `flutter build apk`
 flutter build appbundle --release # Play upload
 flutter build ios --release --no-codesign
-flutter test integration_test -d <simulator or phone>   # the bundled engine and a two-player run, on the device
+flutter test integration_test -d <simulator or phone>   # the bundled engine, a two-player run and move scores, on the device
 dart run tool/calibrate.dart <temperature-cp> <stockfish-elo> [games]
 ```
 
@@ -57,6 +57,9 @@ Needs Flutter 3.47 or newer (imports are `package:material_ui/material_ui.dart`,
 
 - **Players and games in flight.** A `GameSession` saves to the player it was started for, not
   to whoever is active. `PlayScreen` swaps sessions when the active player changes.
+- **Move scores and the board's selection.** `chessground` does not report which piece is
+  selected, so `BoardView` follows it from touches (`_onTouched`, `_onPointerUp`). The badges come
+  from `GameSession.selectPiece`; `integration_test/scores_test.dart` covers the whole path.
 - **Formatting.** Plain `dart format` wraps at 80 here and rewrites every file. Use
   `dart format --page-width 100 lib test integration_test`.
 - **Old data files.** Version 1 files (one player, fields at the top level) must keep loading;

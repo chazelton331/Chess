@@ -220,6 +220,7 @@ class Settings {
     this.challenge = 100,
     this.warnLevel = WarnLevel.blunders,
     this.side = SideChoice.random,
+    this.moveScores = true,
   });
 
   /// Elo points the opponent is set above the player's rating.
@@ -227,21 +228,28 @@ class Settings {
   final WarnLevel warnLevel;
   final SideChoice side;
 
-  Settings copyWith({int? challenge, WarnLevel? warnLevel, SideChoice? side}) => Settings(
-    challenge: challenge ?? this.challenge,
-    warnLevel: warnLevel ?? this.warnLevel,
-    side: side ?? this.side,
-  );
+  /// Show how good each move of a picked-up piece is, on the board.
+  final bool moveScores;
+
+  Settings copyWith({int? challenge, WarnLevel? warnLevel, SideChoice? side, bool? moveScores}) =>
+      Settings(
+        challenge: challenge ?? this.challenge,
+        warnLevel: warnLevel ?? this.warnLevel,
+        side: side ?? this.side,
+        moveScores: moveScores ?? this.moveScores,
+      );
 
   Map<String, dynamic> toJson() => {
     'challenge': challenge,
     'warnLevel': warnLevel.name,
     'side': side.name,
+    'moveScores': moveScores,
   };
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
     challenge: j['challenge'] as int? ?? 100,
     warnLevel: WarnLevel.values.asNameMap()[j['warnLevel']] ?? WarnLevel.blunders,
     side: SideChoice.values.asNameMap()[j['side']] ?? SideChoice.random,
+    moveScores: j['moveScores'] as bool? ?? true,
   );
 }

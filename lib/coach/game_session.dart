@@ -99,6 +99,7 @@ class GameSession extends ChangeNotifier {
   static const analysisMs = 700;
   static const checkMs = 350;
   static const botMs = 300;
+  static const scoreMs = 300;
 
   List<Position> _positions = [Chess.initial];
   final List<MoveRecord> _moves = [];
@@ -119,6 +120,62 @@ class GameSession extends ChangeNotifier {
   double winChance = 50;
   String? hint;
   List<String> _hintLine = const [];
+
+  Square? _scoreFrom;
+  final Map<Square, Map<Square, MoveScore>> _scoreCache = {};
+
+  /// The engine's view of each move of the piece the player has picked up,
+  /// by the square the piece would land on. Empty until worked out.
+  Map<Square, MoveScore> get moveScores =>
+      phase == SessionPhase.userTurn && _store.settings.moveScores
+      ? _scoreCache[_scoreFrom] ?? const {}
+      : const {};
+
+  /// Tells the session which of their pieces the player has picked up, or
+  /// null when they put it down, so that its moves can be scored.
+  Future<void> selectPiece(Square? from) => _guard((generation) async {
+    _scoreFrom = from;
+    _notify();
+    if (from == null || phase != SessionPhase.userTurn || !_store.settings.moveScores) return;
+    if (_scoreCache.containsKey(from)) return;
+    final pos = position;
+    final command = _positionCommand;
+    final moveCount = _moves.length;
+    // Engine move to landing square. A castling king lands two squares over,
+    // not on the rook; a pawn reaching the last rank is scored as a queen.
+    final landing = <String, Square>{};
+    for (final to in pos.legalMoves[from]?.squares ?? const <Square>[]) {
+      var move = NormalMove(from: from, to: to);
+      if (isPromotion(pos, move)) move = move.withPromotion(Role.queen);
+      final uci = uciOf(pos, move);
+      landing[uci] = Square.fromName(uci.substring(2, 4));
+    }
+    if (landing.isEmpty) return;
+    bool stale() => generation != _generation || moveCount != _moves.length;
+    final analysis = await _analysis!;
+    if (stale()) return;
+    final r = await _engine.search(
+      command,
+      movetimeMs: (200 + 20 * landing.length).clamp(scoreMs, 2 * scoreMs),
+      multiPv: landing.length,
+      searchMoves: landing.keys.toList(),
+    );
+    if (stale()) return;
+    // The turn's own, deeper look decides the moves it covered, so that a
+    // badge and a warning never disagree about them.
+    final lines = {...r.byMove, for (final l in analysis.lines) l.move: l};
+    final best = analysis.lines.firstOrNull?.score ?? r.lines.firstOrNull?.score ?? 0;
+    _scoreCache[from] = {
+      for (final MapEntry(key: uci, value: to) in landing.entries)
+        if (lines[uci] case final line?)
+          to: MoveScore(
+            score: line.score,
+            mate: line.mate,
+            judgment: judge(max(0.0, winPercent(best) - winPercent(line.score))),
+          ),
+    };
+    _notify();
+  });
 
   /// The hinted move and the next couple of moves the engine expects after
   /// it, in standard notation. Shows why a surprising hint works.
@@ -191,6 +248,8 @@ class GameSession extends ChangeNotifier {
 
   void _beginUserTurn() {
     phase = SessionPhase.userTurn;
+    _scoreFrom = null;
+    _scoreCache.clear();
     final generation = _generation;
     final moveCount = _moves.length;
     _analysis = _engine.search(_positionCommand, movetimeMs: analysisMs, multiPv: 3)
@@ -219,6 +278,7 @@ class GameSession extends ChangeNotifier {
   Future<void> userMove(Move move) => _guard((generation) async {
     if (phase != SessionPhase.userTurn || !position.isLegal(move)) return;
     phase = SessionPhase.checking;
+    _scoreFrom = null;
     _tentative = move;
     hint = null;
     _notify();

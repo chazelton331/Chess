@@ -508,6 +508,8 @@ class _Game extends StatelessWidget {
                     onMove: userTurn ? (m) => s.userMove(m) : null,
                     shapes: shapes,
                     annotations: _annotations(context),
+                    scores: s.moveScores,
+                    onSelect: s.selectPiece,
                   ),
                 ),
               ),
