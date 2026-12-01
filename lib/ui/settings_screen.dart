@@ -12,7 +12,7 @@ import 'glossary_screen.dart';
 import 'players_sheet.dart';
 
 /// Where the app's source is published, as the GPL requires.
-const sourceUrl = 'https://github.com/chazelton331/Chess';
+const sourceUrl = 'https://github.com/chazelton331/Knightly';
 
 const _challenges = {-100: 'Easier', 0: 'Even', 100: 'Hard', 200: 'Harder'};
 
